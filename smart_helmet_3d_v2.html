@@ -109,29 +109,77 @@ function bx(g,w,h,d,c,x=0,y=0,z=0,o={}){const m=new THREE.Mesh(new THREE.BoxGeom
 function cy(g,r,h,c,x,y,z,ax,o={}){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32),M(c,o));m.position.set(x,y,z);if(ax=='x')m.rotation.z=PI/2;if(ax=='z')m.rotation.x=PI/2;g.add(m);return m}
 function ball(g,r,c,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,16),M(c,{emissiveIntensity:1.2}));m.position.set(x,y,z);g.add(m)}
 function reg(name,desc,col,g,inn){L.push({name,desc,col,g,inn});if(inn)parts.push(g)}
-// ----- internal (bright, distinct colours)
-let g=mk(0,1.28,-.1);bx(g,.36,.36,.03,0x12b24f);bx(g,.22,.22,.035,0xf2e6b0,0,.03,.03);bx(g,.07,.07,.03,0x222,.08,-.12,.03);bx(g,.3,.02,.03,0xf0b400,0,-.17,0);
-reg('GPS NEO-6M','وحدة تحديد الموقع',0x12b24f,g,1);
-g=mk(.7,.95,-.1);bx(g,.2,.15,.03,0x1e6bff);bx(g,.06,.06,.025,0x222,0,0,.025);bx(g,.16,.025,.03,0xf0b400,0,-.09,0);
-reg('MPU6050 (GY-521)','مقياس تسارع وجيروسكوب',0x1e6bff,g,1);
-g=mk(1.9,.25,-.1);bx(g,.32,.58,.03,0x1d3f7a);bx(g,.15,.17,.025,0xd0d4dc,0,.15,.03,{metalness:.8,roughness:.3});bx(g,.17,.17,.03,0xd32020,0,-.08,.03);bx(g,.11,.07,.03,0xf0b400,0,-.24,.03);bx(g,.014,.54,.03,0xf0b400,-.15,0,.01);bx(g,.014,.54,.03,0xf0b400,.15,0,.01);
-reg('TTGO T-Call V1.4','ESP32 + SIM800L + فتحة SIM',0xd32020,g,1);
-g=mk(2.7,-.1,-.1);cy(g,.1,.64,0x1565c0,0,0,0,'x');cy(g,.102,.14,0xe53935,.12,0,0,'x');cy(g,.05,.04,0xd8d8d8,.33,0,0,'x',{metalness:.9});cy(g,.05,.04,0xd8d8d8,-.33,0,0,'x',{metalness:.9});
-reg('Li-ion 18650 / LiPo 3.7V','البطارية القابلة للشحن',0x1565c0,g,1);
-g=mk(2.2,-.3,-.1);bx(g,.12,.22,.025,0x7b1fa2);bx(g,.09,.06,.04,0xc4c8d0,0,-.13,.02,{metalness:.8});ball(g,.014,0xff2020,.03,.05,.025);ball(g,.014,0x20ff40,-.03,.05,.025);
-reg('TP4056','وحدة شحن البطارية',0x7b1fa2,g,1);
-g=mk(1.25,-.45,-.1);cy(g,.08,.07,0xf4c20d,0,0,0,'z');cy(g,.02,.08,0x111111,0,0,0,'z');
-reg('Active Buzzer','طنان التنبيه',0xf4c20d,g,1);
-g=mk(2.5,.6,-.08);bx(g,.2,.15,.012,0xff8f00);bx(g,.14,.012,.016,0x5d3000,0,.04,0);bx(g,.14,.012,.016,0x5d3000,0,0,0);bx(g,.14,.012,.016,0x5d3000,0,-.04,0);
-reg('FPC GSM Antenna','هوائي GSM مرن',0xff8f00,g,1);
-// ----- external
-g=mk(1.38,-.3,.0);cy(g,.105,.02,0xeeeeee,0,0,.01,'z');cy(g,.082,.05,0xe01010,0,0,.03,'z',{roughness:.25});reg('SOS Button','زر الاستغاثة',0xe01010,g,0);
-g=mk(1.62,-.3,.0);cy(g,.09,.02,0xeeeeee,0,0,.01,'z');cy(g,.068,.05,0x1fbf4b,0,0,.03,'z',{roughness:.25});reg('Cancel Button','زر إلغاء الإنذار',0x1fbf4b,g,0);
-g=mk(1.08,-.28,.0);bx(g,.22,.06,.025,0x0e0e10,0,0,.01);ball(g,.022,0x30ff55,-.05,0,.03);ball(g,.022,0xff3030,.05,0,.03);reg('Status LEDs','مؤشرات الحالة',0x30ff55,g,0);
-g=mk(1.25,-.45,.0);bx(g,.2,.13,.02,0x3b3d45,0,0,.008);for(let i=-2;i<=2;i++)bx(g,.016,.09,.022,0x050506,i*.035,0,.012);reg('Buzzer grille','فتحات صوت الطنان',0x888c96,g,0);
-g=mk(2.5,.55,.0);bx(g,.22,.16,.08,0x4b4e58,0,0,.03);bx(g,.16,.02,.085,0xf06419,0,0,.032);reg('GPS/GSM Antenna Bump','نتوء الهوائي',0xf06419,g,0);
-g=mk(PI,-.12,.0);bx(g,.24,.09,.035,0x5a5e69,0,0,.015);bx(g,.06,.035,.02,0x7a7f8a,.1,.0,.04);reg('USB-C Charging Port','منفذ الشحن بغطاء مطاطي',0x5a5e69,g,0);
-g=mk(PI,-.25,.0);bx(g,.15,.04,.02,0xb8bdc7,0,0,.01,{metalness:.8});reg('SIM Card Slot','فتحة شريحة الاتصال',0xb8bdc7,g,0);
+// ----- realistic part helpers
+const GOLD=0xd4a93a,METAL=0xc8ccd4;
+function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+function silk(g,w,h,z,fn,px=900,ox=0,oy=0){const Wc=px,Hc=Math.round(px*h/w),S=px/w,P=(X,Y)=>[(X/w+.5)*Wc,(.5-Y/h)*Hc];
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(Wc,Hc,c=>fn(c,P,S)),transparent:true}));m.position.set(ox,oy,z);g.add(m);return m}
+const T=(c,P,S,t,X,Y,sz,col='#fff')=>{const[a,b]=P(X,Y);c.fillStyle=col;c.font='bold '+sz*S+'px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(t,a,b)};
+const D=(c,P,S,X,Y,r,col)=>{const[a,b]=P(X,Y);c.fillStyle=col;c.beginPath();c.arc(a,b,r*S,0,7);c.fill()};
+const hole=(c,P,S,X,Y,r)=>{D(c,P,S,X,Y,r*1.7,'#d8b04a');D(c,P,S,X,Y,r,'#0a0a0a')};
+const RC=(c,P,S,X,Y,w,h,col)=>{const[a,b]=P(X,Y);c.fillStyle=col;c.fillRect(a-w*S/2,b-h*S/2,w*S,h*S)};
+function hdr(g,n,pitch,x,y,z,vert){const len=n*pitch;bx(g,vert?.045:len,vert?len:.045,.04,0x151517,x,y,z);
+ for(let i=0;i<n;i++){const o=(i-(n-1)/2)*pitch;bx(g,.014,.014,.1,GOLD,vert?x:x+o,vert?y+o:y,z+.03,{metalness:.9,roughness:.25})}}
+function ic(g,w,h,x,y,z,t,col=0x141416,tc='#cfcfcf'){bx(g,w,h,.018,col,x,y,z,{roughness:.35});
+ if(t)silk(g,w,h,z+.0095,(c,P,S)=>{D(c,P,S,-w*.36,h*.34,Math.min(w,h)*.06,'#bbb');T(c,P,S,t,0,0,Math.min(w,h)*.2,tc)},256,x,y)}
+const smd=(g,x,y,z,v)=>bx(g,v?.014:.03,v?.03:.015,.012,v?0x151515:0xb9a06a,x,y,z,{emissiveIntensity:.05});
+const led=(g,x,y,z,c)=>bx(g,.03,.018,.014,c,x,y,z,{emissiveIntensity:1.3});
+function dome(g,r,col,z,t,ts){const b=cy(g,r*1.38,.02,0xb8bcc4,0,0,.01,'z',{metalness:.9,roughness:.25});cy(g,r*1.2,.024,0x1a1b1f,0,0,.012,'z');
+ const gm=new THREE.SphereGeometry(r,40,20,0,PI*2,0,PI/2);gm.rotateX(PI/2);const m=new THREE.Mesh(gm,new THREE.MeshPhysicalMaterial({color:col,roughness:.2,clearcoat:1,emissive:col,emissiveIntensity:.15}));m.scale.z=.6;m.position.z=z;g.add(m);
+ silk(g,r*1.5,r*1.5,z+r*.6+.002,(c,P,S)=>T(c,P,S,t,0,0,ts),256)}
+// ----- internal modules
+// GPS NEO-6M (GY-GPS6MV2)
+let g=mk(0,1.28,-.2);bx(g,.34,.56,.03,0x1c4fc4,0,0,0,{roughness:.5,emissiveIntensity:.06});
+silk(g,.34,.56,.0155,(c,P,S)=>{[[-.14,.25],[.14,.25],[-.14,-.25],[.14,-.25]].forEach(p=>hole(c,P,S,p[0],p[1],.017));T(c,P,S,'GY-GPS6MV2',0,-.2,.024);['VCC','RX','TX','GND'].forEach((s,i)=>T(c,P,S,s,(i-1.5)*.045,-.215,.011))});
+bx(g,.3,.3,.045,0xd9d0a2,0,.13,.037,{roughness:.6});bx(g,.26,.26,.008,0xe4e1d4,0,.13,.0635,{metalness:.7,roughness:.35});cy(g,.014,.012,0xcc9a2a,.05,.09,.07,'z',{metalness:.9});
+ic(g,.12,.12,0,-.11,.025,'u-blox NEO-6M',0xb9bdc5,'#333');hdr(g,4,.045,0,-.25,.035,false);led(g,.12,-.17,.02,0x3a5bff);bx(g,.05,.04,.015,0x151515,-.12,-.1,.022);smd(g,-.12,-.15,.02);smd(g,.13,-.1,.02,1);
+reg('GPS NEO-6M','وحدة تحديد الموقع',0x1f4fd0,g,1);
+// MPU6050 (GY-521)
+g=mk(.7,.95,-.2);bx(g,.36,.27,.03,0x4a3fb8,0,0,0,{roughness:.5,emissiveIntensity:.06});
+silk(g,.36,.27,.0155,(c,P,S)=>{hole(c,P,S,-.15,-.09,.014);hole(c,P,S,.15,-.09,.014);T(c,P,S,'GY-521',.06,-.1,.034);['VCC','GND','SCL','SDA','XDA','XCL','AD0','INT'].forEach((s,i)=>T(c,P,S,s,(i-3.5)*.04,.065,.0125))},900);
+ic(g,.08,.08,-.03,.0,.025,'MPU6050');bx(g,.05,.04,.015,0x151515,.09,-.02,.022);led(g,.14,.02,.02,0xff2a2a);smd(g,-.1,.01,.02);smd(g,.02,-.06,.02,1);smd(g,.12,-.07,.02);hdr(g,8,.04,0,.105,.035,false);
+reg('MPU6050 (GY-521)','مقياس تسارع وجيروسكوب',0x6a4fd0,g,1);
+// TTGO T-Call V1.4
+g=mk(1.9,.25,-.24);bx(g,.32,.72,.03,0x14171c,0,0,0,{roughness:.5,emissiveIntensity:.05});
+silk(g,.32,.72,.0155,(c,P,S)=>{T(c,P,S,'TTGO T-Call V1.4',0,.0,.03);T(c,P,S,'ESP32 + SIM800L',0,-.035,.026,'#e8e8e8');T(c,P,S,'GPIO  3V3  GND  5V',0,.04,.016,'#bbb')},900);
+bx(g,.2,.18,.022,0xc4c8d0,0,.2,.026,{metalness:.9,roughness:.25});
+silk(g,.2,.18,.0375,(c,P,S)=>{T(c,P,S,'ESP32-WROVER',0,.02,.026,'#444');T(c,P,S,'CE FCC',0,-.04,.02,'#666')},400,0,.2);
+bx(g,.2,.07,.012,0x1a1a1a,0,.325,.02);silk(g,.2,.07,.0265,(c,P,S)=>{c.strokeStyle='#d8b04a';c.lineWidth=.007*S;c.beginPath();let x0=-.085;const[a0,b0]=P(x0,-.02);c.moveTo(a0,b0);for(let i=0;i<8;i++){const[a1,b1]=P(x0+i*.022,i%2?-.02:.02);c.lineTo(a1,b1)}c.stroke()},400,0,.325);
+bx(g,.11,.09,.04,0xd0d4dc,0,-.325,.035,{metalness:.9,roughness:.3});bx(g,.08,.015,.042,0x050505,0,-.352,.036);
+ic(g,.12,.12,0,-.1,.026,'SIM800L',0x1a1a1d,'#e8e8e8');ic(g,.06,.06,.09,-.25,.022,'CP2104');bx(g,.12,.08,.012,0x8d9199,-.04,-.2,.021,{metalness:.8});bx(g,.07,.05,.03,0xe6e6e6,.1,-.17,.025);
+hdr(g,12,.045,-.14,0,.035,true);hdr(g,12,.045,.14,0,.035,true);
+reg('TTGO T-Call V1.4','ESP32 + SIM800L + فتحة SIM',0x8e96a3,g,1);
+// 18650 battery
+g=mk(2.7,-.1,-.15);{const bt=tex(256,1024,(c,W,Hc)=>{c.fillStyle='#1458c0';c.fillRect(0,0,W,Hc);c.fillStyle='#0c2f6e';c.fillRect(0,0,W,50);c.fillRect(0,Hc-50,W,50);c.save();c.translate(W/2,Hc/2);c.rotate(PI/2);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='bold 70px Arial';c.fillText('18650  3.7V',0,-25);c.font='bold 44px Arial';c.fillText('2600mAh  Li-ion',0,40);c.restore()});
+ bt.wrapS=THREE.RepeatWrapping;bt.offset.x=.5;const b=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.64,48),new THREE.MeshStandardMaterial({map:bt,roughness:.35,metalness:.2}));b.rotation.z=PI/2;g.add(b)}
+cy(g,.07,.012,0xf2f2f2,.322,0,0,'x');cy(g,.032,.03,METAL,.34,0,0,'x',{metalness:.9,roughness:.25});cy(g,.086,.012,METAL,-.322,0,0,'x',{metalness:.9,roughness:.3});
+reg('Li-ion 18650 / LiPo 3.7V','البطارية القابلة للشحن',0x1458c0,g,1);
+// TP4056
+g=mk(2.2,-.3,-.17);bx(g,.34,.22,.03,0x1f7fd0,0,0,0,{roughness:.5,emissiveIntensity:.06});
+silk(g,.34,.22,.0155,(c,P,S)=>{T(c,P,S,'TP4056',.06,-.085,.03);[[.15,.09],[.15,-.09],[-.04,.095],[-.04,-.095]].forEach(p=>RC(c,P,S,p[0],p[1],.035,.022,'#d8b04a'));T(c,P,S,'B+',.15,.058,.014);T(c,P,S,'B-',.15,-.058,.014)},900);
+bx(g,.1,.12,.045,0xd0d4dc,-.15,0,.037,{metalness:.9,roughness:.3});bx(g,.015,.07,.046,0x050505,-.205,0,.038);
+ic(g,.065,.05,.03,.02,.022,'TP4056');ic(g,.04,.035,.1,-.03,.022);ic(g,.045,.035,.1,.04,.022);led(g,-.06,.085,.02,0xff2a2a);led(g,-.06,-.085,.02,0x30ff55);smd(g,0,-.05,.02);smd(g,.0,.07,.02,1);
+reg('TP4056','وحدة شحن البطارية',0x2e9bd8,g,1);
+// Active buzzer
+g=mk(1.25,-.45,-.17);cy(g,.075,.09,0x161618,0,0,0,'z',{roughness:.4});cy(g,.058,.004,0xf2c500,0,0,.046,'z');
+silk(g,.12,.12,.0485,(c,P,S)=>{D(c,P,S,0,0,.012,'#222');T(c,P,S,'+',-.03,.035,.03,'#111')},256);cy(g,.006,.07,0xc0c0c0,-.03,0,-.07,'z',{metalness:.9});cy(g,.006,.07,0xc0c0c0,.03,0,-.07,'z',{metalness:.9});
+reg('Active Buzzer','طنان التنبيه',0xf2c500,g,1);
+// FPC GSM antenna
+g=mk(2.5,.6,-.1);bx(g,.24,.13,.006,0xe0921c);
+silk(g,.24,.13,.0035,(c,P,S)=>{c.strokeStyle='#8a4b05';c.lineWidth=.007*S;c.beginPath();let[a,b]=P(-.1,0);c.moveTo(a,b);for(let i=0;i<9;i++){[a,b]=P(-.1+i*.024,i%2?-.04:.04);c.lineTo(a,b)}c.stroke();T(c,P,S,'GSM 900/1800',.0,-.055,.017,'#5a3000')},900);
+cy(g,.008,.14,0x1a1a1a,-.19,0,.004,'x');cy(g,.014,.03,GOLD,-.275,0,.005,'x',{metalness:.9});
+reg('FPC GSM Antenna','هوائي GSM مرن',0xe0921c,g,1);
+// ----- external parts
+g=mk(1.38,-.3,0);dome(g,.078,0xe01010,.02,'SOS',.05);reg('SOS Button','زر الاستغاثة',0xe01010,g,0);
+g=mk(1.62,-.3,0);dome(g,.062,0x1fbf4b,.02,'X',.07);reg('Cancel Button','زر إلغاء الإنذار',0x1fbf4b,g,0);
+g=mk(1.08,-.28,0);bx(g,.22,.06,.025,0x0e0e10,0,0,.01);[[-.05,0x30ff55],[.05,0xff3030]].forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.024,16,16),M(p[1],{emissiveIntensity:1.4,roughness:.2}));s.position.set(p[0],0,.024);s.scale.z=.6;g.add(s)});reg('Status LEDs','مؤشرات الحالة',0x30ff55,g,0);
+g=mk(1.25,-.45,0);bx(g,.2,.13,.02,0x3b3d45,0,0,.008,{metalness:.5});silk(g,.2,.13,.0185,(c,P,S)=>{for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)D(c,P,S,i*.034,j*.034,.011,'#050506')},500);reg('Buzzer grille','فتحات صوت الطنان',0x888c96,g,0);
+g=mk(2.5,.55,0);{const sh=new THREE.Shape();sh.moveTo(-.13,0);sh.lineTo(.13,0);sh.lineTo(.1,.05);sh.quadraticCurveTo(0,.1,-.07,.1);sh.lineTo(-.13,.04);sh.closePath();
+ const fg=new THREE.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:false});fg.rotateX(PI/2);fg.translate(0,.05,0);g.add(new THREE.Mesh(fg,M(0x25272e,{roughness:.3,emissiveIntensity:.05})));bx(g,.26,.012,.02,0xf06419,0,.052,.012)}
+reg('GPS/GSM Antenna Bump','نتوء الهوائي',0xf06419,g,0);
+g=mk(PI,-.12,0);bx(g,.26,.1,.03,0x24262b,0,0,.012,{roughness:.9,emissiveIntensity:.05});bx(g,.2,.03,.034,0x32353c,0,0,.012,{roughness:.9});bx(g,.07,.03,.02,0x24262b,.16,0,.03,{roughness:.9});
+silk(g,.2,.05,.0295,(c,P,S)=>T(c,P,S,'USB-C',0,0,.03,'#b8bcc6'),300,-.02,.0);reg('USB-C Charging Port','منفذ الشحن بغطاء مطاطي',0x5a5e69,g,0);
+g=mk(PI,-.25,0);bx(g,.17,.06,.02,0x8f949d,0,0,.008,{metalness:.8});bx(g,.14,.035,.022,0x050505,0,0,.009);bx(g,.11,.008,.05,0xe8e8ea,0,0,.02);bx(g,.06,.002,.03,GOLD,0,.005,.026,{metalness:.9});reg('SIM Card Slot','فتحة شريحة الاتصال',0xb8bdc7,g,0);
 g=mk(PI,.15,.012);{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.textAlign='center';x.font='bold 150px Arial';x.fillText('SOS',256,150);x.font='bold 44px Arial';x.fillText('GPS + GSM',256,215);
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;g.add(new THREE.Mesh(new THREE.PlaneGeometry(.6,.3),new THREE.MeshBasicMaterial({map:t,transparent:true})))}
 // non-labelled hardware
